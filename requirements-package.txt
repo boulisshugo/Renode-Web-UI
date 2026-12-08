@@ -1,0 +1,3 @@
+# Tools to build the single-file executable:  python -m pip install -r requirements-package.txt
+-r requirements.txt
+pyinstaller==6.22.3

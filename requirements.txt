@@ -1,0 +1,6 @@
+# Runtime dependencies of Renode Web UI (versions the test suite passed with).
+# Install:  python -m pip install -r requirements.txt
+# Behind a proxy: see docs/BUILDING.md ("Behind a proxy").
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+pydantic==2.14.4

@@ -45,7 +45,10 @@ def find_renode(settings: Settings) -> Path | None:
 def base_command(exe: Path) -> list[str]:
     """``.py`` files (e.g. the fake Renode used for tests/demos) run with Python."""
     if exe.suffix.lower() == ".py":
-        return [sys.executable, str(exe)]
+        python = sys.executable
+        if getattr(sys, "frozen", False):  # inside the PyInstaller exe, sys.executable is the app itself
+            python = shutil.which("python") or shutil.which("python3") or "python"
+        return [python, str(exe)]
     return [str(exe)]
 
 

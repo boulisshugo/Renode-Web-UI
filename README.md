@@ -29,19 +29,27 @@ cd renode-web-ui
 run.bat
 ```
 
-`run.bat` creates a virtual environment on first use, starts the server and opens the browser.
+`run.bat` creates a virtual environment from `requirements.txt` on first use, starts the server and
+opens the browser. **Behind a proxy**, run `set PIP_PROXY=http://proxy.company.com:8080` first.
 If Renode is not in `C:\Program Files\Renode` or on `PATH`, set its location in **Settings**
 (or start with `run.bat --renode "D:\tools\renode\renode.exe"`).
 
-Other platforms:
+By hand, on any OS (`.venv\Scripts\python` on Windows):
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e .
+python -m venv .venv
 ```
 
 ```bash
-.venv/bin/renode-web-ui
+.venv/bin/python -m pip install -r requirements.txt
 ```
+
+```bash
+.venv/bin/python -m renode_web_ui
+```
+
+Everything about building (proxies and HTTPS inspection, offline installs, the `.exe`, wheels,
+troubleshooting) is in **[docs/BUILDING.md](docs/BUILDING.md)**.
 
 To try the UI **without Renode**, point it at the bundled stand-in (it is not a simulator, it only
 answers like one):
@@ -65,8 +73,10 @@ snippets can run arbitrary Python inside Renode.
 ### Single `.exe`
 
 ```powershell
-.\packaging\build_windows.ps1     # -> dist\renode-web-ui.exe
+.\packaging\build_windows.ps1     # -> dist\renode-web-ui.exe   (-Proxy http://host:port if needed)
 ```
+
+It uses PyInstaller with `packaging/renode-web-ui.spec`; see [docs/BUILDING.md](docs/BUILDING.md#4-single-executable-pyinstaller).
 
 ## Using it
 
@@ -122,8 +132,11 @@ docs/          ARCHITECTURE.md, EXTENDING.md, MODIFYING.md, images/
 ## Development
 
 ```bash
-pip install -e ".[dev]"
-pytest
+python -m pip install -r requirements-dev.txt
+```
+
+```bash
+python -m pytest
 ```
 
 The tests run the whole stack (process, Monitor, sockets, websocket) against `tools/fake_renode.py`.

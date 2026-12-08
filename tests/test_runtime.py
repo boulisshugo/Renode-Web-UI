@@ -140,3 +140,16 @@ def test_relative_renode_path_is_resolved(fake_settings, monkeypatch):
     monkeypatch.chdir(ROOT)
     fake_settings.renode_path = str(FAKE_RENODE.relative_to(ROOT))
     assert find_renode(fake_settings) == FAKE_RENODE
+
+
+def test_python_renode_inside_frozen_app(monkeypatch, tmp_path):
+    """In the PyInstaller exe, sys.executable is the app: a .py 'Renode' must use a real Python."""
+    import sys
+
+    from renode_web_ui.runtime import renode
+
+    script = tmp_path / "fake.py"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(renode.shutil, "which", lambda name: "/usr/bin/python3" if name == "python3" else None)
+    assert renode.base_command(script) == ["/usr/bin/python3", str(script)]
+    assert renode.base_command(tmp_path / "Renode.exe") == [str(tmp_path / "Renode.exe")]

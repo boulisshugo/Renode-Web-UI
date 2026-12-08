@@ -28,7 +28,7 @@ python -m venv .venv
 ```
 
 ```bash
-.venv/bin/pip install -e ".[dev]"
+.venv/bin/python -m pip install -r requirements-dev.txt
 ```
 
 ```bash
