@@ -19,7 +19,17 @@ live, with UART terminals, the Renode Monitor and the log in the same page.
 
 The generated script is plain Renode: `renode my_project.resc` works without the GUI.
 
-## Quick start (Windows)
+## Quick start: the `.exe` (Windows users)
+
+Unzip `renode-web-ui-<version>-windows.zip` and double-click `renode-web-ui.exe`; nothing to install
+except Renode itself. Save your setup with **Save** (a `.renode.json` configuration file), reopen it with
+**Open…** or **Recent ▾**, or drag it onto the `.exe`. The **[user guide](docs/USER_GUIDE.md)** explains it all,
+and it is in the zip too.
+
+To **build** the `.exe` and the zip: double-click `build.bat` (Python 3.10+ needed; behind a proxy:
+`build.bat -Proxy http://proxy.company.com:8080`). Details in [docs/BUILDING.md](docs/BUILDING.md#4-windows-executable-exe).
+
+## Quick start from source (Windows)
 
 Requirements: Python 3.10+ and [Renode](https://github.com/renode/renode/releases) (the `.msi` installer or the portable zip).
 
@@ -64,19 +74,19 @@ STM32F4 Discovery board with a socket UART, two hooks and GDB.
 ### Command line
 
 ```
-renode-web-ui [--port 8765] [--no-browser] [--renode PATH] [--plugins DIR]... [--settings FILE]
+renode-web-ui [CONFIG] [--port 8765] [--no-browser] [--renode PATH] [--plugins DIR]... [--settings FILE]
 ```
+
+`CONFIG` is a `.renode.json` configuration (or a `.resc`) to open at start-up. Without `--port`, the
+first free port from 8765 is used, so several instances can run side by side.
 
 The server listens on `127.0.0.1` only. The URL it prints contains an access token, because hooks and
 snippets can run arbitrary Python inside Renode.
 
 ### Single `.exe`
 
-```powershell
-.\packaging\build_windows.ps1     # -> dist\renode-web-ui.exe   (-Proxy http://host:port if needed)
-```
-
-It uses PyInstaller with `packaging/renode-web-ui.spec`; see [docs/BUILDING.md](docs/BUILDING.md#4-single-executable-pyinstaller).
+`build.bat` (or `packaging\build_windows.ps1`) produces `dist\renode-web-ui.exe` with the Renode icon and
+`dist\renode-web-ui-<version>-windows.zip` for users; see [docs/BUILDING.md](docs/BUILDING.md#4-windows-executable-exe).
 
 ## Using it
 
@@ -89,7 +99,10 @@ It uses PyInstaller with `packaging/renode-web-ui.spec`; see [docs/BUILDING.md](
    * *file*: write the output to a file.
    * *analyzer*: a Renode window (only visible if Renode is not headless, see Settings).
 4. **Logging / Hooks / Debug / Simulation**: optional.
-5. **Run** (top right). **Save** writes `name.renode.json` (the project) and `name.resc` (the script) side by side.
+5. **Run** (top right). **Save** writes `name.renode.json` (the configuration) and `name.resc` (the script) side by side.
+   **Recent ▾** lists the last 10 configurations. Paths written relative to the configuration's folder
+   (e.g. `firmware/app.elf`) are resolved from there when running, so a folder with a configuration and its
+   files can be shared or moved.
 
 **Open…** accepts project files and any `.resc`. Commands the GUI does not model stay in **Snippets**
 at the same place in the script, so nothing is lost.
@@ -126,7 +139,9 @@ renode_web_ui/
 examples/plugins/   network.py (Python only), led_panel/ (with a custom tab and widget)
 examples/projects/  stm32f4_demo.renode.json (sample project)
 tools/fake_renode.py  Monitor stand-in for tests and UI work
-docs/          ARCHITECTURE.md, EXTENDING.md, MODIFYING.md, images/
+packaging/     PyInstaller spec, icon, Windows build script, release zip
+build.bat, run.bat    build the .exe / run from source (Windows)
+docs/          USER_GUIDE.md (for .exe users), BUILDING.md, ARCHITECTURE.md, EXTENDING.md, MODIFYING.md, images/
 ```
 
 ## Development
@@ -155,7 +170,7 @@ After an intended change to the generated script, update the golden file with `U
 ## Credits
 
 Renode is developed by [Antmicro](https://antmicro.com). The logo in `renode_web_ui/static/img/renode-logo.svg`
-is Renode's icon, unmodified, from the [Renode repository](https://github.com/renode/renode)
+(and the `.exe` icon `packaging/renode-web-ui.ico`, rendered from it) is Renode's icon, from the [Renode repository](https://github.com/renode/renode)
 (`tools/packaging/linux/icons/scalable/apps/renode.svg`, MIT license, © Antmicro). Renode and its logo are
 trademarks of Antmicro. This project is an independent front end and is not affiliated with Antmicro.
 `tests/golden/renode_stm32f4_discovery.resc` is Renode's `scripts/single-node/stm32f4_discovery.resc`, used

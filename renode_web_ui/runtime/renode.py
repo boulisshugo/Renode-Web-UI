@@ -10,7 +10,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from .settings import Settings
+from .settings import Settings, exe_dir
 
 _IS_WINDOWS = sys.platform == "win32"
 
@@ -21,6 +21,10 @@ def candidate_paths(settings: Settings) -> list[Path]:
         out.append(Path(settings.renode_path))
     if os.environ.get("RENODE_PATH"):
         out.append(Path(os.environ["RENODE_PATH"]))
+    here = exe_dir()
+    if here is not None:  # a Renode shipped in a folder next to the exe
+        for rel in ("renode/Renode.exe", "renode/bin/Renode.exe", "renode/renode", "Renode/Renode.exe"):
+            out.append(here / rel)
     for name in ("renode", "Renode", "renode.exe", "Renode.exe"):
         found = shutil.which(name)
         if found:

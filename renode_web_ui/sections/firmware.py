@@ -73,7 +73,7 @@ class FirmwareSection(Section[FirmwareConfig]):
         for i, img in enumerate(cfg.images):
             if not img.path.strip():
                 continue
-            var = ctx.var(f"fw{i}", path_literal(img.path))
+            var = ctx.var(f"fw{i}", path_literal(ctx.path(img.path)))
             cmd = f"sysbus {LOADERS[img.kind]} {var}"
             if img.kind == "bin":
                 cmd += f" {_hex_or_raw(img.address or '0')}"

@@ -40,11 +40,11 @@ class MachineSection(Section[MachineConfig]):
 
     def emit(self, cfg: MachineConfig, ctx: WriteContext) -> None:
         for i, cs in enumerate(cfg.custom_peripherals):
-            ctx.add(Phase.PRE_MACHINE, f"include {ctx.var(f'peripheral{i}', path_literal(cs))}")
+            ctx.add(Phase.PRE_MACHINE, f"include {ctx.var(f'peripheral{i}', path_literal(ctx.path(cs)))}")
         name = ctx.var("name", quote(cfg.name or "mcu"))
         ctx.add(Phase.MACHINE, f"mach create {name}")
         for i, repl in enumerate(cfg.platforms):
-            var = ctx.var("platform" if i == 0 else f"platform{i}", path_literal(repl))
+            var = ctx.var("platform" if i == 0 else f"platform{i}", path_literal(ctx.path(repl)))
             ctx.add(Phase.PLATFORM, f"machine LoadPlatformDescription {var}")
         if cfg.platform_inline.strip():
             ctx.add(

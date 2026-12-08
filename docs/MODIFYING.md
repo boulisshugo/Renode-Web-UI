@@ -20,6 +20,8 @@ The code of recipes 1, 2, 5 and 6 below was applied to a copy of this repository
 | header, layout, colours, logo                   | `static/index.html`, `static/css/app.css`, Settings → Header logo |
 | REST / websocket API                            | `renode_web_ui/server/app.py`                        |
 | settings (stored per user)                      | `runtime/settings.py`                                |
+| recent configurations, file given at start-up    | `runtime/recent.py`, `server/app.py` (`/api/project/...`), `__main__.py` |
+| the `.exe` (icon, version details, release zip)  | `packaging/` (`renode-web-ui.spec`, `make_release.py`), `build.bat` |
 
 Setup for development:
 

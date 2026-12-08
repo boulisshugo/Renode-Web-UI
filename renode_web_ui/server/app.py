@@ -25,6 +25,7 @@ from ..core.registry import Registry, default_registry
 from ..core.section import SNIPPET_PHASES
 from ..core.writer import generate
 from ..runtime.hub import Hub
+from ..runtime.recent import RecentFiles
 from ..runtime.renode import find_renode
 from ..runtime.session import SessionError, SimulationSession, probe_platform
 from ..runtime.settings import Settings, load_settings, save_settings, settings_path
@@ -34,11 +35,15 @@ DEFAULT_LOGO = STATIC_DIR / "img" / "renode-logo.svg"
 
 
 class AppState:
-    def __init__(self, registry: Registry, settings: Settings, settings_file: Path | None, token: str | None):
+    def __init__(self, registry: Registry, settings: Settings, settings_file: Path | None, token: str | None,
+                 initial_project: Path | None = None):
         self.registry = registry
         self.settings = settings
         self.settings_file = settings_file
         self.token = token
+        self.recent = RecentFiles(settings_file.parent / "recent.json" if settings_file else None)
+        # a configuration given on the command line (or dropped on the exe), opened once by the page
+        self.initial_project = initial_project
         self.hub = Hub()
         self.session = SimulationSession(registry, lambda: self.settings, self.hub)
 
@@ -78,12 +83,13 @@ def create_app(
     settings: Settings | None = None,
     settings_file: Path | None = None,
     token: str | None = None,
+    initial_project: Path | None = None,
 ) -> FastAPI:
     if settings is None:
         settings_file = settings_file or settings_path()
         settings = load_settings(settings_file)
     registry = registry or default_registry(settings.plugin_dirs)
-    state = AppState(registry, settings, settings_file, token)
+    state = AppState(registry, settings, settings_file, token, initial_project)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -161,22 +167,52 @@ def create_app(
         return {"path": str(path), "issues": issues_json(gen.issues)}
 
     # -- project files ----------------------------------------------------------------
-    @app.post("/api/project/open", dependencies=auth)
-    def open_route(body: PathBody) -> dict[str, Any]:
-        path = Path(body.path)
+    def open_project(path: Path) -> dict[str, Any]:
         if not path.is_file():
+            state.recent.remove(path)
             raise HTTPException(404, f"{path} not found")
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise HTTPException(400, f"Cannot read {path}: {exc}") from exc
         if path.suffix.lower() == ".resc":
             project, issues = import_resc(state.registry, text, path.stem)
+            state.recent.add(path)
             return {"project": project.to_json(), "path": None, "imported_from": str(path),
                     "issues": issues_json(issues)}
         try:
             data = json.loads(text)
         except json.JSONDecodeError as exc:
-            raise HTTPException(400, f"Not a project file: {exc}") from exc
+            raise HTTPException(400, f"{path.name} is not a configuration file: {exc}") from exc
+        if not isinstance(data, dict) or "sections" not in data:
+            raise HTTPException(400, f"{path.name} is not a Renode Web UI configuration file")
         project = parse_project(data)
-        return {"project": project.to_json(), "path": str(path), "issues": []}
+        state.recent.add(path)
+        return {"project": project.to_json(), "path": str(path.resolve()), "issues": []}
+
+    @app.post("/api/project/open", dependencies=auth)
+    def open_route(body: PathBody) -> dict[str, Any]:
+        return open_project(Path(body.path).expanduser())
+
+    @app.get("/api/project/initial", dependencies=auth)
+    def initial_route() -> dict[str, Any]:
+        """The configuration passed on the command line, once (a page reload keeps the user's edits)."""
+        path, state.initial_project = state.initial_project, None
+        if path is None:
+            return {"project": None}
+        try:
+            return open_project(path)
+        except HTTPException as exc:
+            return {"project": None, "error": exc.detail}
+
+    @app.get("/api/project/recent", dependencies=auth)
+    def recent_route() -> dict[str, Any]:
+        return {"items": state.recent.entries()}
+
+    @app.post("/api/project/recent/remove", dependencies=auth)
+    def recent_remove(body: PathBody) -> dict[str, Any]:
+        state.recent.remove(body.path)
+        return {"items": state.recent.entries()}
 
     @app.post("/api/project/save", dependencies=auth)
     def save_route(body: SaveBody) -> dict[str, Any]:
@@ -186,7 +222,8 @@ def create_app(
             path = path.with_name(path.name + ".renode.json")
         path.parent.mkdir(parents=True, exist_ok=True)
         save_project_file(project, path)
-        out: dict[str, Any] = {"path": str(path)}
+        state.recent.add(path)
+        out: dict[str, Any] = {"path": str(path.resolve())}
         if body.export_resc:
             resc = path.with_name(path.name.removesuffix(".json").removesuffix(".renode") + ".resc")
             gen = generate(state.registry, project)
@@ -266,7 +303,8 @@ def create_app(
         if state.session.active and state.session.monitor:
             items = await state.session.peripherals()
         else:
-            items = await probe_platform(state.registry, state.settings, parse_project(body.project))
+            pdir = Path(body.project_path).parent if body.project_path else None
+            items = await probe_platform(state.registry, state.settings, parse_project(body.project), pdir)
         return {"peripherals": [p.to_json() for p in items]}
 
     # -- websocket --------------------------------------------------------------------

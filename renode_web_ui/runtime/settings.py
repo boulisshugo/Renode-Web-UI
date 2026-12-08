@@ -1,7 +1,14 @@
 """Application settings (where Renode is, plugin folders, ...), stored per user.
 
-Windows: ``%APPDATA%\\renode-web-ui\\settings.json``; elsewhere
-``~/.config/renode-web-ui/settings.json``. Override with ``RENODE_WEB_UI_HOME``.
+Where they live (first match wins):
+
+1. ``RENODE_WEB_UI_HOME`` (environment variable);
+2. **portable mode**: a folder ``renode-web-ui-data`` next to the ``.exe``;
+3. ``%APPDATA%\\renode-web-ui`` on Windows, ``~/.config/renode-web-ui`` elsewhere.
+
+**Preset**: a ``renode-web-ui.settings.json`` placed next to the ``.exe`` gives the
+starting values for users who have no settings yet (e.g. the Renode path of a
+company install). Relative paths in it are relative to the ``.exe``.
 """
 
 from __future__ import annotations
@@ -15,10 +22,24 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+PORTABLE_DIR = "renode-web-ui-data"
+PRESET_FILE = "renode-web-ui.settings.json"
+
+
+def exe_dir() -> Path | None:
+    """Folder of the packaged executable, or None when running from Python."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return None
+
+
 def app_home() -> Path:
     env = os.environ.get("RENODE_WEB_UI_HOME")
     if env:
         return Path(env)
+    here = exe_dir()
+    if here is not None and (here / PORTABLE_DIR).is_dir():
+        return here / PORTABLE_DIR
     if sys.platform == "win32":
         return Path(os.environ.get("APPDATA", Path.home())) / "renode-web-ui"
     return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "renode-web-ui"
@@ -91,14 +112,39 @@ def settings_path() -> Path:
     return app_home() / "settings.json"
 
 
-def load_settings(path: Path | None = None) -> Settings:
+def preset_path() -> Path | None:
+    here = exe_dir()
+    return here / PRESET_FILE if here is not None else None
+
+
+def load_settings(path: Path | None = None, preset: Path | None = None) -> Settings:
+    """The user's settings; without them, the preset next to the exe; else defaults."""
     path = path or settings_path()
     if path.exists():
         try:
             return Settings.model_validate_json(path.read_text(encoding="utf-8"))
         except Exception:  # corrupt file: fall back to defaults, keep the file
             pass
+    preset = preset or preset_path()
+    if preset is not None and preset.is_file():
+        try:
+            return _relative_to(Settings.model_validate_json(preset.read_text(encoding="utf-8")), preset.parent)
+        except Exception:
+            pass
     return Settings()
+
+
+def _relative_to(settings: Settings, base: Path) -> Settings:
+    """Make the preset's relative paths absolute (the exe's working folder varies)."""
+
+    def fix(value: str) -> str:
+        return str(base / value) if value and not Path(value).is_absolute() else value
+
+    settings.renode_path = fix(settings.renode_path)
+    settings.workspace_dir = fix(settings.workspace_dir)
+    settings.logo_path = fix(settings.logo_path)
+    settings.plugin_dirs = [fix(d) for d in settings.plugin_dirs]
+    return settings
 
 
 def save_settings(settings: Settings, path: Path | None = None) -> None:

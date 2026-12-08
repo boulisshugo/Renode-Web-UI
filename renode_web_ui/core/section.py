@@ -17,6 +17,8 @@ See ``docs/EXTENDING.md`` for a walkthrough.
 
 from __future__ import annotations
 
+import os
+
 from dataclasses import dataclass, field
 from enum import IntEnum
 from pathlib import Path
@@ -101,6 +103,8 @@ class RuntimeInfo:
     """Information available only when the script is generated for a live run."""
 
     default_log_file: str | None = None
+    #: folder of the configuration file: relative paths that exist there are made absolute
+    base_dir: str | None = None
 
 
 class WriteContext:
@@ -133,6 +137,19 @@ class WriteContext:
             name = f"{base}{i}"
         self.variables[name] = raw_value
         return f"${name}"
+
+    def path(self, path: str) -> str:
+        """A file path as Renode should receive it. During a live run, a relative path that
+        exists next to the configuration file becomes absolute, so configurations can be
+        moved together with their firmware. Others (e.g. Renode's own ``platforms/...``)
+        are kept as they are."""
+        base = self.runtime.base_dir if self.runtime else None
+        p = path.strip()
+        if base and p and not os.path.isabs(p) and not p.startswith("$"):
+            candidate = os.path.join(base, p)
+            if os.path.exists(candidate):
+                return os.path.normpath(candidate)
+        return path
 
     def warn(self, message: str) -> None:
         self.issues.append(Issue(self._section_id, message, "warning"))

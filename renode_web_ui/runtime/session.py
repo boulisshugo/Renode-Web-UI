@@ -86,7 +86,8 @@ class SimulationSession:
             with contextlib.suppress(OSError):
                 default_log.unlink()
 
-            gen = generate(self.registry, project, RuntimeInfo(default_log_file=str(default_log)))
+            base_dir = str(project_dir.resolve()) if project_dir and project_dir.is_dir() else None
+            gen = generate(self.registry, project, RuntimeInfo(default_log_file=str(default_log), base_dir=base_dir))
             if gen.errors:
                 raise SessionError(
                     "Fix the errors before running.",
@@ -217,14 +218,18 @@ class SimulationSession:
         self.process = None
 
 
-async def probe_platform(registry: Registry, settings: Settings, project: Project) -> list[PeripheralInfo]:
+async def probe_platform(
+    registry: Registry, settings: Settings, project: Project, project_dir: Path | None = None
+) -> list[PeripheralInfo]:
     """Start a temporary Renode that only loads the platform, list its peripherals."""
     from ..core.registry import Registry as _Registry
 
     machine = registry.get("machine")
     mini = _Registry()
     mini.register(machine)
-    gen = generate(mini, Project(project.name, {"machine": project.models["machine"]}), header=False)
+    base_dir = str(project_dir.resolve()) if project_dir and project_dir.is_dir() else None
+    gen = generate(mini, Project(project.name, {"machine": project.models["machine"]}),
+                   RuntimeInfo(base_dir=base_dir), header=False)
     if gen.errors:
         raise SessionError("Fix the Machine tab first.", [i.message for i in gen.errors])
     exe = find_renode(settings)

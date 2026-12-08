@@ -85,6 +85,7 @@ section `order`, then in emission order:
 | `ctx.warn(msg)` / `ctx.error(msg)` | issues shown in the UI; **errors block Run** |
 | `ctx.section("machine")` | read another section's model (e.g. the machine name) |
 | `ctx.runtime` | `RuntimeInfo` during a live run (e.g. `default_log_file`), `None` when exporting |
+| `ctx.path(p)` | wrap every **input** file path with it: during a run, a relative path that exists next to the configuration file becomes absolute (`path_literal(ctx.path(cfg.file))`) |
 
 Helpers in `renode_web_ui.core`: `quote()` (picks `"…"` or `"""…"""`), `path_literal()` (`@path`,
 Windows backslashes converted), `hex_literal()`, `is_int_literal()`.

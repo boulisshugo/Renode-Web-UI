@@ -42,6 +42,16 @@ class App {
     } else {
       this.project = await api.get("/api/project/default");
     }
+    // a configuration given on the command line / dropped on the .exe
+    const initial = await api.get("/api/project/initial").catch(() => ({}));
+    if (initial.project && (!this.dirty || confirm(
+      `Open ${initial.path || initial.imported_from}?\nThe unsaved changes of "${this.project.name}" will be lost.`))) {
+      this.project = initial.project;
+      this.projectPath = initial.path;
+      this.dirty = !!initial.imported_from;
+      this.saveDraft();
+    }
+    if (initial.error) setTimeout(() => toast(initial.error, "error"), 0);
     this.run = new RunPanel(this);
     live.connect();
     await this.loadExtensions();
@@ -185,6 +195,7 @@ class App {
     const actions = {
       new: () => this.newProject(),
       open: () => this.openProject(),
+      recent: (e) => this.showRecent(e.currentTarget),
       save: () => this.saveProject(false),
       "save-as": () => this.saveProject(true),
       settings: () => this.showTab("settings"),
@@ -213,9 +224,10 @@ class App {
     this.setProject(await api.get("/api/project/default"), null);
   }
 
-  async openProject() {
+  async openProject(path = null) {
     if (!this.confirmDiscard()) return;
-    const path = await pickPath({ title: "Open a project (.json) or a Renode script (.resc)", accept: [".json", ".resc"] });
+    path = path || await pickPath({ title: "Open a configuration (.renode.json) or a Renode script (.resc)",
+      accept: [".json", ".resc"], initial: this.projectPath || "" });
     if (!path) return;
     try {
       const res = await api.post("/api/project/open", { path });
@@ -224,10 +236,49 @@ class App {
     } catch (e) { toast(e.message, "error"); }
   }
 
+  async showRecent(anchor) {
+    if (this.closeMenu) { this.closeMenu(); return; } // a second click on "Recent" closes it
+    let items = [];
+    try { items = (await api.get("/api/project/recent")).items; } catch (e) { toast(e.message, "error"); return; }
+    const menu = h("div", { class: "menu" });
+    const close = () => {
+      this.closeMenu = null;
+      menu.remove();
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", onKey);
+    };
+    const outside = (e) => { if (!menu.contains(e.target) && e.target !== anchor) close(); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    const fill = (list) => menu.replaceChildren(...(list.length ? list.map((it) =>
+      h("div", {
+        class: `menu-item${it.exists ? "" : " missing"}`,
+        title: it.exists ? it.path : `${it.path} (not found)`,
+        onclick: () => { close(); if (it.exists) this.openProject(it.path); else toast(`${it.path} not found`, "error"); },
+      },
+      h("span", { class: "name" }, it.name),
+      h("span", { class: "path" }, it.path),
+      h("button", {
+        class: "remove", title: "Remove from the list",
+        onclick: async (e) => {
+          e.stopPropagation();
+          fill((await api.post("/api/project/recent/remove", { path: it.path })).items);
+        },
+      }, "×"))) : [h("div", { class: "menu-empty" }, "No recent configurations yet. Save or open one.")]));
+    fill(items);
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 4}px`;
+    menu.style.maxWidth = `${Math.min(560, window.innerWidth - 16)}px`;
+    document.body.append(menu);
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8))}px`;
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("keydown", onKey);
+    this.closeMenu = close;
+  }
+
   async saveProject(saveAs) {
     let path = this.projectPath;
     if (saveAs || !path) {
-      path = await pickPath({ title: "Save project", accept: [".json"], save: true,
+      path = await pickPath({ title: "Save the configuration", accept: [".json"], save: true,
         initial: path || `${(this.project.name || "simulation").replace(/[^\w-]+/g, "_")}.renode.json` });
       if (!path) return;
     }
@@ -315,7 +366,7 @@ class App {
     btn.disabled = true;
     this.$("periph-info").textContent = "Asking Renode…";
     try {
-      const res = await api.post("/api/platform/peripherals", { project: this.project });
+      const res = await api.post("/api/platform/peripherals", { project: this.project, project_path: this.projectPath });
       this.setPeripherals(res.peripherals);
       toast(`${res.peripherals.length} peripherals found`);
     } catch (e) {
