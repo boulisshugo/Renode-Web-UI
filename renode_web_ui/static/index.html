@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renode Web UI</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Renode <span>Web UI</span></div>
+    <input id="project-name" class="project-name" title="Project name" spellcheck="false">
+    <span id="project-path" class="project-path"></span>
+    <nav class="actions">
+      <button data-action="new">New</button>
+      <button data-action="open">Open…</button>
+      <button data-action="save">Save</button>
+      <button data-action="save-as">Save as…</button>
+      <button data-action="settings" title="Settings">Settings</button>
+    </nav>
+    <div class="run-quick">
+      <span id="run-pill" class="pill">idle</span>
+      <button id="quick-run" class="primary">Run</button>
+      <button id="quick-stop">Stop</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <ul id="tabs" class="tabs"></ul>
+      <div class="sidebar-footer">
+        <div id="periph-info" class="muted">No platform peripherals loaded.</div>
+        <button id="detect-periphs" class="small">Detect peripherals</button>
+        <div id="renode-info" class="muted small-text"></div>
+      </div>
+    </aside>
+
+    <main id="main" class="main"></main>
+
+    <aside id="preview" class="preview">
+      <div class="preview-head">
+        <strong>.resc preview</strong>
+        <button id="toggle-preview" class="small" title="Hide preview">Hide</button>
+      </div>
+      <ul id="issues" class="issues"></ul>
+      <pre id="preview-text" class="code"></pre>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="peripheral-lists"></div>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

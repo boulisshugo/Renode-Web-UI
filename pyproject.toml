@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "renode-web-ui"
+dynamic = ["version"]
+description = "Browser GUI that builds Renode .resc scripts and runs them live"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "pydantic>=2.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx>=0.27"]
+package = ["pyinstaller>=6"]
+
+[project.scripts]
+renode-web-ui = "renode_web_ui.__main__:main"
+
+# Installable plugins register sections here, e.g. in their own pyproject:
+# [project.entry-points."renode_web_ui.sections"]
+# my_section = "my_package.my_module"
+
+[tool.setuptools.dynamic]
+version = { attr = "renode_web_ui.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["renode_web_ui*"]
+
+[tool.setuptools.package-data]
+renode_web_ui = ["static/*.html", "static/css/*.css", "static/js/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
