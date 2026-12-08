@@ -38,7 +38,7 @@ def candidate_paths(settings: Settings) -> list[Path]:
 def find_renode(settings: Settings) -> Path | None:
     for p in candidate_paths(settings):
         if p.is_file():
-            return p
+            return p.resolve()  # Renode runs from another folder: a relative path would break
     return None
 
 

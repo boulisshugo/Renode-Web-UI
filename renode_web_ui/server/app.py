@@ -30,6 +30,7 @@ from ..runtime.session import SessionError, SimulationSession, probe_platform
 from ..runtime.settings import Settings, load_settings, save_settings, settings_path
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+DEFAULT_LOGO = STATIC_DIR / "img" / "renode-logo.svg"
 
 
 class AppState:
@@ -310,6 +311,13 @@ def create_app(
         if not script or not Path(script).is_file():
             raise HTTPException(404)
         return FileResponse(script, media_type="text/javascript")
+
+    @app.get("/branding/logo")
+    def branding_logo():
+        """Header logo: Settings -> Header logo, or the bundled Renode logo."""
+        custom = Path(state.settings.logo_path) if state.settings.logo_path else None
+        logo = custom if custom and custom.is_file() else DEFAULT_LOGO
+        return FileResponse(logo, headers={"Cache-Control": "no-cache"})
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> HTMLResponse:

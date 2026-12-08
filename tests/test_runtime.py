@@ -130,3 +130,13 @@ async def test_session_refuses_invalid_project(registry, fake_settings):
 async def test_probe_platform(registry, fake_settings):
     items = await probe_platform(registry, fake_settings, make_project(registry, free_port()))
     assert {"sysbus.usart1", "sysbus.usart2"} <= {p.path for p in items if p.kind == "uart"}
+
+
+def test_relative_renode_path_is_resolved(fake_settings, monkeypatch):
+    from renode_web_ui.runtime.renode import find_renode
+
+    from .conftest import FAKE_RENODE, ROOT
+
+    monkeypatch.chdir(ROOT)
+    fake_settings.renode_path = str(FAKE_RENODE.relative_to(ROOT))
+    assert find_renode(fake_settings) == FAKE_RENODE

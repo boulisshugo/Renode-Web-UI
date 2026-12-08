@@ -292,7 +292,12 @@ class App {
       h("div", { class: "run-toolbar" }, h("button", {
         class: "primary",
         onclick: async () => {
-          try { await api.put("/api/settings", data); toast("Settings saved"); this.refreshRenodeInfo(); } catch (e) { toast(e.message, "error"); }
+          try {
+            await api.put("/api/settings", data);
+            toast("Settings saved");
+            this.refreshRenodeInfo();
+            this.$("brand-logo").src = `/branding/logo?v=${Date.now()}`; // pick up a new header logo
+          } catch (e) { toast(e.message, "error"); }
         },
       }, "Save settings"))));
   }

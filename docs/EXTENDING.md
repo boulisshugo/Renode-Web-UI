@@ -1,5 +1,8 @@
 # Extending Renode Web UI
 
+> To change the application itself (existing tabs, the Run tab, the API, the look), see
+> [MODIFYING.md](MODIFYING.md).
+
 Everything the GUI configures is a **section**: one Python class plus one pydantic model.
 The browser builds the section's form from the model's JSON schema, so most extensions
 need **no JavaScript and no change to the existing code**.

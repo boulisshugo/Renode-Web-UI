@@ -3,6 +3,8 @@
 A browser GUI for [Renode](https://renode.io) that builds `.resc` scripts from forms and runs them
 live, with UART terminals, the Renode Monitor and the log in the same page.
 
+![Editing hooks with the live .resc preview](docs/images/editor.png)
+
 * **Forms instead of hand-written scripts**: machine and `.repl` platforms, custom C# peripherals,
   firmware (`LoadELF` / `LoadHEX` / `LoadBinary`, vector table, PC, reload on reset), communication
   interfaces, logging, hooks, GDB, timing options, variables and free-form snippets.
@@ -48,6 +50,9 @@ answers like one):
 python -m renode_web_ui --renode tools/fake_renode.py
 ```
 
+Then **Open…** `examples/projects/stm32f4_demo.renode.json`, a ready-made project for Renode's
+STM32F4 Discovery board with a socket UART, two hooks and GDB.
+
 ### Command line
 
 ```
@@ -79,6 +84,26 @@ snippets can run arbitrary Python inside Renode.
 **Open…** accepts project files and any `.resc`. Commands the GUI does not model stay in **Snippets**
 at the same place in the script, so nothing is lost.
 
+![Run tab: UART terminal and Renode Monitor](docs/images/run.png)
+
+*Screenshots made with the bundled fake Renode (`node tools/screenshots.js` regenerates them), so the UART
+shows its demo output rather than real firmware.*
+
+## Customizing
+
+* **Without changing the code:** Settings (Renode path, extra arguments, header logo, plugin folders) and
+  plugins: one Python file adds a tab. See [docs/EXTENDING.md](docs/EXTENDING.md), and the examples in
+  `examples/plugins/`.
+* **Changing the code:** [docs/MODIFYING.md](docs/MODIFYING.md) is a cookbook with tested, step-by-step examples:
+  * add a field to a tab;
+  * add a UART backend;
+  * restyle the page or change the logo;
+  * add a Run-tab button;
+  * add an API endpoint;
+  * adapt to your Renode version;
+  * extend the fake Renode;
+  * regenerate the screenshots.
+
 ## Project layout
 
 ```
@@ -89,8 +114,9 @@ renode_web_ui/
   server/      FastAPI app (REST + websocket)
   static/      frontend: plain HTML/CSS/ES modules, no build step
 examples/plugins/   network.py (Python only), led_panel/ (with a custom tab and widget)
+examples/projects/  stm32f4_demo.renode.json (sample project)
 tools/fake_renode.py  Monitor stand-in for tests and UI work
-docs/          ARCHITECTURE.md, EXTENDING.md
+docs/          ARCHITECTURE.md, EXTENDING.md, MODIFYING.md, images/
 ```
 
 ## Development
@@ -112,3 +138,12 @@ After an intended change to the generated script, update the golden file with `U
   * `logFile @path true` (turn off "Flush after each write" in Logging if your version rejects the second argument).
 * Paths containing spaces are written as `@"C:/My Files/x.elf"`.
 * One simulation at a time per server; one machine per project. Multi-machine setups can go in Snippets for now.
+
+## Credits
+
+Renode is developed by [Antmicro](https://antmicro.com). The logo in `renode_web_ui/static/img/renode-logo.svg`
+is Renode's icon, unmodified, from the [Renode repository](https://github.com/renode/renode)
+(`tools/packaging/linux/icons/scalable/apps/renode.svg`, MIT license, © Antmicro). Renode and its logo are
+trademarks of Antmicro. This project is an independent front end and is not affiliated with Antmicro.
+`tests/golden/renode_stm32f4_discovery.resc` is Renode's `scripts/single-node/stm32f4_discovery.resc`, used
+as an import test.

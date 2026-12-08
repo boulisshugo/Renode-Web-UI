@@ -123,3 +123,26 @@ def test_websocket_requires_token(client):
     with pytest.raises(Exception):
         with client.websocket_connect("/ws?token=wrong") as ws:
             ws.receive_json()
+
+
+def test_example_project_opens_and_generates(client):
+    from .conftest import ROOT
+
+    res = client.post("/api/project/open", json={"path": str(ROOT / "examples/projects/stm32f4_demo.renode.json")})
+    assert res.status_code == 200
+    gen = client.post("/api/resc/generate", json={"project": res.json()["project"]}).json()
+    assert [i for i in gen["issues"] if i["severity"] == "error"] == []
+    assert "stm32f4_discovery-kit.repl" in gen["text"]
+
+
+def test_branding_logo(registry, fake_settings, tmp_path):
+    app = create_app(registry, fake_settings, None, token=TOKEN)
+    with TestClient(app) as c:  # no token needed: it is used by <img>
+        default = c.get("/branding/logo")
+        assert default.status_code == 200 and b"<svg" in default.content
+        custom = tmp_path / "acme.png"
+        custom.write_bytes(b"\x89PNG fake")
+        fake_settings.logo_path = str(custom)
+        assert c.get("/branding/logo").content == b"\x89PNG fake"
+        fake_settings.logo_path = str(tmp_path / "missing.png")  # falls back to the default
+        assert b"<svg" in c.get("/branding/logo").content

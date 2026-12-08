@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "name": "STM32F4 Discovery demo",
+  "sections": {
+    "machine": {
+      "name": "STM32F4_Discovery",
+      "platforms": [
+        "platforms/boards/stm32f4_discovery-kit.repl"
+      ],
+      "platform_inline": "",
+      "custom_peripherals": []
+    },
+    "firmware": {
+      "images": [
+        {
+          "kind": "elf",
+          "path": "https://dl.antmicro.com/projects/renode/stm32f4discovery.elf-s_445441-827a0dedd3790f4559d7518320006613768b5e72",
+          "address": null
+        }
+      ],
+      "cpu": "sysbus.cpu",
+      "vector_table_offset": null,
+      "entry_pc": null,
+      "reload_on_reset": true
+    },
+    "interfaces": {
+      "uarts": [
+        {
+          "peripheral": "sysbus.uart4",
+          "backend": "socket",
+          "port": 4321,
+          "path": "",
+          "telnet": false
+        }
+      ],
+      "base_port": 4321
+    },
+    "logging": {
+      "level": 2,
+      "log_file": "",
+      "flush_each_write": true,
+      "peripheral_levels": [
+        {
+          "peripheral": "sysbus.uart4",
+          "level": 0
+        }
+      ],
+      "access_logging": []
+    },
+    "hooks": {
+      "cpu_hooks": [
+        {
+          "enabled": true,
+          "description": "Log when main() is reached",
+          "target": "main",
+          "cpu": "sysbus.cpu",
+          "code": "self.DebugLog('main() reached at ' + hex(self.PC.RawValue))"
+        }
+      ],
+      "watchpoints": [
+        {
+          "enabled": true,
+          "description": "Watch the first word of SRAM",
+          "address": "0x20000000",
+          "width": "DoubleWord",
+          "access": "Write",
+          "code": "self.DebugLog('SRAM[0] <- 0x%x' % value)"
+        }
+      ]
+    },
+    "debug": {
+      "enabled": true,
+      "port": 3333,
+      "start_on_connect": false
+    },
+    "simulation": {
+      "autostart": true,
+      "global_quantum": "",
+      "performance_mips": 125,
+      "cpu": "sysbus.cpu"
+    },
+    "variables": {
+      "items": []
+    },
+    "snippets": {
+      "items": []
+    }
+  }
+}

@@ -175,3 +175,22 @@ def test_runtime_log_file_is_used_when_none_configured(registry):
     text = generate(registry, p, RuntimeInfo(default_log_file="C:/ws/run.log")).text
     assert "logFile @C:/ws/run.log true" in text
     assert "logFile" not in generate(registry, p).text
+
+
+def test_import_real_renode_script(registry):
+    """tests/golden/renode_stm32f4_discovery.resc is scripts/single-node/stm32f4_discovery.resc
+    from https://github.com/renode/renode (MIT license, (c) Antmicro)."""
+    text = (GOLDEN / "renode_stm32f4_discovery.resc").read_text(encoding="utf-8")
+    p, issues = import_resc(registry, text, "stm32f4")
+    assert issues == []
+    m = p.models
+    assert m["machine"].platforms == ["platforms/boards/stm32f4_discovery-kit.repl"]
+    assert m["interfaces"].uarts[0].peripheral == "sysbus.uart4"
+    # the reset macro also writes IDs, so it is kept verbatim; $bin must survive
+    assert [v.name for v in m["variables"].items] == ["bin"]
+    code = "\n".join(s.code for s in m["snippets"].items)
+    # `$id = `python ...`` must stay after the python lines it depends on
+    assert code.index('python "rand = _random.Random()"') < code.index("$id1 = `python")
+    assert code.index("$id3") < code.index("macro reset")
+    out = generate(registry, p).text
+    assert generate(registry, import_resc(registry, out, "stm32f4")[0]).text == out

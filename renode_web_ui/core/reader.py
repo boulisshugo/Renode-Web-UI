@@ -58,7 +58,9 @@ def import_resc(registry: Registry, text: str, name: str = "imported") -> tuple[
     commands: list[Statement] = []
     for stmt in statements:
         assign = _assignment(stmt)
-        if assign:
+        # `$x = `command`` is evaluated where it stands (it may depend on earlier
+        # commands): keep it in place as a command instead of hoisting it.
+        if assign and assign[1].kind != "expr":
             var_name, value, conditional = assign
             # "?=" keeps the first value, "=" overwrites
             if not conditional or var_name not in variables:
@@ -73,8 +75,10 @@ def import_resc(registry: Registry, text: str, name: str = "imported") -> tuple[
     # Pass 2: offer each command to the sections
     for stmt in commands:
         for section in sections:
+            used_before = set(ctx.used_variables)
             if section.import_statement(stmt, ctx):
                 break
+            ctx.used_variables = used_before  # a section that declined must not consume variables
         else:
             ctx.leave_unclaimed(stmt)
 
@@ -100,7 +104,7 @@ def import_resc(registry: Registry, text: str, name: str = "imported") -> tuple[
             current = None
             for phase, stmt in ctx.unclaimed:
                 position = _phase_to_snippet(phase)
-                comments = [c for c in stmt.leading_comments if not _is_generated_comment(c)]
+                comments = [c.strip("# ").strip() for c in stmt.leading_comments if not _is_generated_comment(c)]
                 # consecutive commands for the same position form one snippet,
                 # unless a comment line starts a new one (it becomes its description)
                 if current is not None and current.position == position and not comments:

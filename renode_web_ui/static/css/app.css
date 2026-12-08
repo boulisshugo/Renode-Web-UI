@@ -42,7 +42,8 @@ input.invalid { border-color: var(--danger); background: #fff5f5; }
 
 /* top bar */
 .topbar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); }
-.brand { font-weight: 700; white-space: nowrap; }
+.brand { font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.brand .logo { height: 28px; width: auto; max-width: 140px; object-fit: contain; }
 .brand span { font-weight: 400; color: var(--muted); }
 .project-name { max-width: 220px; font-weight: 600; }
 .project-path { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }

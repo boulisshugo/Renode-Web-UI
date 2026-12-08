@@ -32,7 +32,7 @@ version = { attr = "renode_web_ui.__version__" }
 include = ["renode_web_ui*"]
 
 [tool.setuptools.package-data]
-renode_web_ui = ["static/*.html", "static/css/*.css", "static/js/*.js"]
+renode_web_ui = ["static/*.html", "static/css/*.css", "static/js/*.js", "static/img/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

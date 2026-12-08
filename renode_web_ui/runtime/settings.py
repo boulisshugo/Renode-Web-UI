@@ -57,6 +57,12 @@ class Settings(BaseModel):
         description="Where generated scripts and logs of live runs go. Empty = <settings folder>/workspace.",
         json_schema_extra={"ui": {"widget": "file", "directory": True}},
     )
+    logo_path: str = Field(
+        "",
+        title="Header logo",
+        description="Image shown at the top of the page (SVG/PNG). Empty = the Renode logo.",
+        json_schema_extra={"ui": {"widget": "file", "accept": [".svg", ".png", ".jpg", ".jpeg", ".webp"]}},
+    )
     error_patterns: list[str] = Field(
         default_factory=lambda: [
             "There was an error",

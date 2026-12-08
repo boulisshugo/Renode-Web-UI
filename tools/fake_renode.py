@@ -47,6 +47,9 @@ PERIPHERALS = """Available peripherals:
   ├── usart2 (STM32_UART)
   │     <0x40004400, 0x400047FF>
   │
+  ├── uart4 (STM32_UART)
+  │     <0x40004C00, 0x40004FFF>
+  │
   └── gpioPortA (STM32F4GPIOPort)
         <0x40020000, 0x400203FF>
         │
